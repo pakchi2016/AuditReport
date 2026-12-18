@@ -10,16 +10,42 @@ public static class XlsxToCsvExporter
         Number, SharedString, InlineStr, FormulaStr, Boolean, Error, Date
     }
 
-    public static void ExportSheetToCsv(ZipArchiveEntry entry, SharedStringStore store, string csvPath)
+    public static void ExportAllSheetsToCsv(ZipArchive archive, SharedStringStore store, string outputPath, string csvBaseName)
     {
-        // Excel（Windows）で日本語が文字化けしないよう UTF-8 BOM付き・CRLF で出力
+        List<SheetInfo> sheets = WorkbookReader.GetWorksheets(archive, false);
         var utf8Bom = new UTF8Encoding(encoderShouldEmitUTF8Identifier: true);
-        using var writer = new StreamWriter(csvPath, append: false, utf8Bom, bufferSize: 65536)
-        {
-            NewLine = "\r\n"
-        };
 
-        WriteSheet(entry, store, writer);
+        foreach (SheetInfo sheet in sheets)
+        {
+            ZipArchiveEntry? sheetEntry = archive.GetEntry(sheet.EntryPath);
+            if (sheetEntry == null) continue;
+
+            string safeName = SanitizeFileName(sheet.Name);
+
+            string csvPath = Path.Combine(outputPath, $"{csvBaseName}_{safeName}.csv");
+
+            using var writer = new StreamWriter(csvPath, append: false, utf8Bom, bufferSize: 65536)
+            {
+                NewLine = "\r\n"
+            };
+
+            // 前回の WriteSheet をそのまま呼び出すだけ
+            WriteSheet(sheetEntry, store, writer);
+        }
+    }
+
+    private static string SanitizeFileName(string name)
+    {
+        char[] invalid = Path.GetInvalidFileNameChars();
+        char[] chars = name.ToCharArray();
+        for (int i = 0; i < chars.Length; i++)
+        {
+            if (Array.IndexOf(invalid, chars[i]) >= 0)
+            {
+                chars[i] = '_';
+            }
+        }
+        return new string(chars);
     }
 
     private static void WriteSheet(ZipArchiveEntry sheetEntry, SharedStringStore store, StreamWriter writer)
