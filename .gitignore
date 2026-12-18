@@ -1,0 +1,9 @@
+﻿################################################################################
+# この .gitignore ファイルは Microsoft(R) Visual Studio によって自動的に作成されました。
+################################################################################
+
+/.vs
+/MakeReport/bin/Debug/net10.0-windows
+/MakeReport/obj
+/ReadReport/bin/Debug/net10.0
+/ReadReport/obj
